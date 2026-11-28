@@ -199,6 +199,7 @@ static bool sample_once_timed(magnetic_encoder_inst_t *inst, int64_t *read_end)
     bool failed_limit=fail_step_unlocked(inst,false);
     failure.seq=inst->failure_seq;
     me_diag_record_failure(&inst->diagnostic,generation,failure);
+    me_diag_capture_first_read_failure(&inst->first_read_failure, inst->has_sample, failure);
     portEXIT_CRITICAL(&inst->lock);
     if (failed_limit) queue_log(inst,1,MAGNETIC_ENCODER_FAIL_LIMIT);
     diagnostic_observe(inst,generation);
@@ -244,6 +245,16 @@ static void sampling_stats_task(void *arg)
     for (;;) {
 #ifdef CONFIG_MAGNETIC_ENCODER_POLE_DIAGNOSTICS
         vTaskDelay(pdMS_TO_TICKS(100));
+        me_diag_failure_t first;
+        portENTER_CRITICAL(&inst->lock);
+        bool got_first = me_diag_take_first_read_failure(&inst->first_read_failure, &first);
+        portEXIT_CRITICAL(&inst->lock);
+        if (got_first) {
+            ESP_LOGI(inst->name, "首次采样读取失败 kind=%u failure_seq=%llu at_us=%lld frame=%02x %02x %02x %02x %02x %02x",
+                first.kind, (unsigned long long)first.seq, (long long)first.at_us,
+                (unsigned)first.frame[0], (unsigned)first.frame[1], (unsigned)first.frame[2],
+                (unsigned)first.frame[3], (unsigned)first.frame[4], (unsigned)first.frame[5]);
+        }
         for(unsigned i=0;i<8;i++) {
             me_diag_log_t event;
             portENTER_CRITICAL(&inst->lock);

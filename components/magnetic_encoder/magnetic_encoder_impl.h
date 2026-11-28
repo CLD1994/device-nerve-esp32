@@ -69,6 +69,7 @@ typedef struct magnetic_encoder_inst_s {
     magnetic_encoder_sampling_stats_t sampling_stats;
  #ifdef CONFIG_MAGNETIC_ENCODER_POLE_DIAGNOSTICS
     me_diag_t diagnostic;
+    me_diag_first_read_failure_t first_read_failure;
  #endif
     uint8_t logged_status;
 #ifdef CONFIG_MAGNETIC_ENCODER_SAMPLING_2KHZ
