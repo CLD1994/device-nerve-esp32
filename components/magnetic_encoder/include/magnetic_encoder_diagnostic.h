@@ -13,6 +13,30 @@ typedef struct {
     bool has_sample, last_attempt_ok, ok, valid;
 } me_diag_point_t;
 typedef struct { unsigned kind; uint64_t seq; int64_t at_us; uint8_t frame[6]; } me_diag_failure_t;
+/* 独立于运行证据：每个编码器在首次成功后保留一次原始读失败。 */
+typedef struct {
+    bool recorded, pending;
+    me_diag_failure_t failure;
+} me_diag_first_read_failure_t;
+
+static inline void me_diag_capture_first_read_failure(me_diag_first_read_failure_t *d,
+                                                      bool has_sample,
+                                                      me_diag_failure_t failure)
+{
+    if (!has_sample || d->recorded) return;
+    d->recorded = true;
+    d->pending = true;
+    d->failure = failure;
+}
+
+static inline bool me_diag_take_first_read_failure(me_diag_first_read_failure_t *d,
+                                                   me_diag_failure_t *out)
+{
+    if (!d->pending) return false;
+    *out = d->failure;
+    d->pending = false;
+    return true;
+}
 typedef struct { unsigned kind; int value; me_diag_failure_t failure; } me_diag_log_t;
 typedef struct {
     uint32_t run_id;
